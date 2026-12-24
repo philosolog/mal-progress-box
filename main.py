@@ -53,6 +53,14 @@ RATE_LIMIT_FILE = Path(".last_update_time")
 RATE_LIMIT_HOURS = 1
 MAL_TOKEN_URL = "https://myanimelist.net/v1/oauth2/token"
 
+# MAL list statuses that belong to each CONTENT_STATUS value
+LIST_STATUSES = {
+	"current": ("watching", "reading"),
+	"completed": ("completed",),
+	"on-hold": ("on_hold",),
+	"dropped": ("dropped",),
+}
+
 
 def token_error_detail(resp: requests.Response) -> str:
 	"""Return a short, token-safe error detail from MAL's token endpoint."""
@@ -277,9 +285,9 @@ def request_list_mal_api(
 			node = item.get("node", {})
 			list_status = item.get("list_status", {})
 
-			# Map API status to our status integer
+			# Map API status to our status integer (1 = matches CONTENT_STATUS)
 			status_str = list_status.get("status", "")
-			status_int = 1 if status_str in ["watching", "reading"] else 2
+			status_int = 1 if status_str in LIST_STATUSES[CONTENT_STATUS] else 2
 
 			if content_type == "anime":
 				normalized: MALEntry = {
@@ -457,6 +465,13 @@ def main() -> None:
 		print("Skipping update due to rate limit.")
 		sys.exit(0)
 
+	if CONTENT_STATUS not in LIST_STATUSES:
+		print(
+			"Your CONTENT_STATUS repository secret has not been properly set.",
+			file=sys.stderr,
+		)
+		sys.exit(1)
+
 	# Get MAL API credentials
 	mal_client_id = os.environ.get("MAL_CLIENT_ID")
 	access_token = os.environ.get("MAL_ACCESS_TOKEN")
@@ -494,7 +509,7 @@ def main() -> None:
 	undefined_progress_data: list[tuple[str, str, int]] = []
 
 	for entry in content:
-		if entry["status"] != 1:  # Only process "currently watching/reading" items
+		if entry["status"] != 1:  # Only process items with the chosen CONTENT_STATUS
 			continue
 
 		if CONTENT_TYPE == "anime":
