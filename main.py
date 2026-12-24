@@ -460,17 +460,17 @@ def format_progress_line(progress: str | int, title: str, longest_length: int) -
 
 def main() -> None:
 	"""Main function to fetch MAL data and update the gist."""
-	# Check rate limit before proceeding
-	if not check_rate_limit():
-		print("Skipping update due to rate limit.")
-		sys.exit(0)
-
 	if CONTENT_STATUS not in LIST_STATUSES:
 		print(
 			"Your CONTENT_STATUS repository secret has not been properly set.",
 			file=sys.stderr,
 		)
 		sys.exit(1)
+
+	# Check rate limit before proceeding
+	if not check_rate_limit():
+		print("Skipping update due to rate limit.")
+		sys.exit(0)
 
 	# Get MAL API credentials
 	mal_client_id = os.environ.get("MAL_CLIENT_ID")
